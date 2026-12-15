@@ -1113,9 +1113,9 @@ fn stopping_ends_a_running_microphone_reconnect_before_closing_the_recording() {
             service.lock().unwrap().reconnect_cancel = None;
         })
     };
-    assert!(service.cancel_microphone_reconnect().unwrap());
+    assert!(service.cancel_microphone_reconnect(None).unwrap());
     reconnect.join().unwrap();
-    assert!(!service.cancel_microphone_reconnect().unwrap());
+    assert!(!service.cancel_microphone_reconnect(None).unwrap());
     assert!(cancel.load(Ordering::Acquire));
     assert!(service.lock().unwrap().reconnect_cancel.is_none());
 }
@@ -1173,6 +1173,9 @@ fn a_stop_during_a_finishing_reconnect_waits_and_then_closes_the_recording() {
         })
     };
     held.recv().unwrap();
+    // A delayed automatic stop cannot cancel a later manual microphone reconnect.
+    assert!(service.stop_for(None, Some("previous-call")).is_err());
+    assert!(!cancel.load(Ordering::Acquire));
     let stopped = service.stop_for(None, None);
     reconnect.join().unwrap();
     assert!(stopped.is_ok(), "{:?}", stopped.err());

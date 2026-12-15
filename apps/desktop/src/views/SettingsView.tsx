@@ -32,6 +32,7 @@ export default function SettingsView({
   onTheme,
   textModelSettings,
   speakerModelSettings,
+  callSettings,
 }: {
   api: DesktopApi;
   app: AppState | null;
@@ -52,6 +53,7 @@ export default function SettingsView({
   onLocale: (locale: Locale) => void;
   onTheme: (theme: Theme) => void;
   textModelSettings?: ReactNode;
+  callSettings?: ReactNode;
   /** Renders persistent setup with its asynchronous alerts outside the disclosure. */
   speakerModelSettings?: (statusContainer: HTMLElement | null) => ReactNode;
 }) {
@@ -125,6 +127,7 @@ export default function SettingsView({
       )}
       <section className="settings-group" id="app-audio-settings" tabIndex={-1}>
         <h2>{de ? "App und Audio" : "App and audio"}</h2>
+        {callSettings}
         <div className="settings-grid">
           <label>
             {t.language}

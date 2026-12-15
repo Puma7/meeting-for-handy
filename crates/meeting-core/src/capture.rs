@@ -77,6 +77,8 @@ mod platform;
 #[cfg(target_os = "macos")]
 #[path = "macos_capture.rs"]
 mod platform;
+#[cfg(target_os = "macos")]
+pub use platform::mac_call_query;
 #[cfg(any(target_os = "linux", target_os = "macos", test))]
 #[path = "portable_capture.rs"]
 mod portable;

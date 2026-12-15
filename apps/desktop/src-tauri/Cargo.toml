@@ -24,7 +24,7 @@ handy-bridge = { path = "../../../crates/handy-bridge", features = ["native-asr"
 meeting-core = { path = "../../../crates/meeting-core" }
 meeting-notes = { path = "../../../crates/meeting-notes" }
 serde = { version = "=1.0.228", features = ["derive"] }
-serde_json = "=1.0.145"
+serde_json = "=1.0.157"
 anyhow = "=1.0.104"
 dirs = "=6.0.0"
 arboard = { version = "=3.6.1", default-features = false }
@@ -34,7 +34,7 @@ fs2 = "=0.4.3"
 reqwest = { version = "=0.12.24", default-features = false, features = ["blocking", "json", "rustls-tls"] }
 sha2 = "=0.10.9"
 semver = "=1.0.27"
-url = "=2.5.7"
+url = "=2.5.9"
 chrono = { version = "=0.4.42", default-features = false, features = ["clock"] }
 
 [features]

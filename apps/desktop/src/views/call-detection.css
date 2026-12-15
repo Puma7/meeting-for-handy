@@ -1,0 +1,61 @@
+.call-settings {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  margin-block: 0.8rem;
+  overflow-wrap: anywhere;
+  background: var(--color-wash);
+}
+.call-settings h3,
+.call-settings label,
+.call-actions,
+.call-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+}
+.call-settings label {
+  flex-direction: row;
+}
+.call-settings label input {
+  flex-shrink: 0;
+}
+.call-settings label select {
+  width: auto;
+  max-width: 100%;
+}
+.call-settings label:has(select) {
+  flex-wrap: wrap;
+}
+.call-settings button {
+  justify-self: start;
+}
+.call-actions,
+.call-notice {
+  flex-wrap: wrap;
+  gap: 0.7rem 1rem;
+}
+.call-notice {
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding: 0.55rem 0.85rem;
+  background: var(--color-background);
+  border: 1px solid var(--color-line-strong);
+  border-inline-start: 4px solid var(--color-background-ui);
+  border-radius: 10px;
+  font-size: 0.92rem;
+}
+.call-notice > div,
+.call-notice > span {
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+.call-notice p,
+.call-settings p {
+  color: var(--color-ink-2);
+  font-size: 0.92rem;
+}

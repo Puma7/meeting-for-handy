@@ -1,4 +1,6 @@
 import Foundation
+import AppKit
+import ApplicationServices
 import AVFoundation
 import ScreenCaptureKit
 import CoreMedia
@@ -139,9 +141,113 @@ final class SystemCapture: NSObject, SCStreamOutput, SCStreamDelegate {
     }
     func stream(_ stream: SCStream, didStopWithError error: Error) { fail("System audio capture stopped: " + error.localizedDescription) }
 }
+// Inspect only call controls in a single window. Do not fetch text field values,
+// window titles or participant names. Only a coarse state leaves this process.
+private struct CallControls {
+    var leave = false
+    var microphone = false
+    var joined: Bool { leave && microphone }
+
+    mutating func observe(_ label: String, teams: Bool) {
+        let value = label.lowercased().components(separatedBy: " (")[0]
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if ["leave meeting", "end meeting", "leave", "hang up", "meeting verlassen",
+            "meeting beenden", "verlassen", "auflegen"].contains(value)
+            || (teams && value == "hangup-button")
+            || (!teams && ["end", "beenden"].contains(value)) { leave = true }
+        if ["mute", "unmute", "mute microphone", "unmute microphone", "stummschalten",
+            "stummschaltung aufheben", "mikrofon stummschalten", "mikrofon aktivieren",
+            "mikrofon deaktivieren"].contains(value)
+            || (teams && value == "microphone-button") { microphone = true }
+    }
+}
+
+private func callAttribute(_ element: AXUIElement, _ name: String) -> CFTypeRef? {
+    var result: CFTypeRef?
+    guard AXUIElementCopyAttributeValue(element, name as CFString, &result) == .success else { return nil }
+    return result
+}
+
+private func detectCall(_ mode: String) -> String {
+    guard AXIsProcessTrusted() else { return "permission" }
+    let deadline = ProcessInfo.processInfo.systemUptime + 3
+    var match: String?
+    var remaining = 1200
+    for (bundle, teams) in [("us.zoom.xos", false), ("com.microsoft.teams2", true), ("com.microsoft.teams", true)] {
+        if mode == (teams ? "--call-zoom" : "--call-teams") { continue }
+        for app in NSRunningApplication.runningApplications(withBundleIdentifier: bundle) {
+            let root = AXUIElementCreateApplication(app.processIdentifier)
+            _ = AXUIElementSetMessagingTimeout(root, 0.3)
+            guard let windows = callAttribute(root, "AXWindows") as? [AXUIElement] else { return "unknown" }
+            for window in windows {
+                var controls = CallControls()
+                var queue = [window]
+                var index = 0
+                while index < queue.count {
+                    guard remaining > 0, ProcessInfo.processInfo.systemUptime < deadline else { return "unknown" }
+                    remaining -= 1
+                    let node = queue[index]
+                    index += 1
+                    guard let role = callAttribute(node, "AXRole") as? String else { return "unknown" }
+                    if ["AXButton", "AXMenuButton", "AXCheckBox"].contains(role) {
+                        var button = CallControls()
+                        for attribute in ["AXIdentifier", "AXTitle", "AXDescription", "AXHelp"] {
+                            if let label = callAttribute(node, attribute) as? String {
+                                button.observe(label, teams: teams)
+                            }
+                        }
+                        guard !button.joined else { return "unknown" }
+                        controls.leave = controls.leave || button.leave
+                        controls.microphone = controls.microphone || button.microphone
+                        if controls.joined {
+                            guard match == nil else { return "unknown" }
+                            match = (teams ? "teams:" : "zoom:") + String(app.processIdentifier)
+                            break
+                        }
+                    } else if !["AXStaticText", "AXTextField", "AXTextArea", "AXImage", "AXMenu"].contains(role) {
+                        if let children = callAttribute(node, "AXChildren") as? [AXUIElement] {
+                            guard children.count <= remaining - (queue.count - index) else { return "unknown" }
+                            queue.append(contentsOf: children)
+                        }
+                    }
+                }
+                // A partially visible call toolbar is not an idle interval.
+                if controls.leave && !controls.joined { return "unknown" }
+            }
+        }
+    }
+    return match ?? "idle"
+}
+
 @main struct AudioMain {
     static func main() async {
         let arguments = CommandLine.arguments
+        if arguments.count == 2 && arguments[1].hasPrefix("--call-") {
+            switch arguments[1] {
+            case "--call-permission":
+                let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+                print(AXIsProcessTrustedWithOptions([key: true] as CFDictionary) ? "ready" : "permission")
+            case "--call-chime":
+                NSSound.beep()
+                print("ok")
+            case "--call-zoom", "--call-teams", "--call-both":
+                print(detectCall(arguments[1]))
+            case "--call-check":
+                var zoom = CallControls()
+                zoom.observe("Mute", teams: false)
+                precondition(!zoom.joined)
+                zoom.observe("Meeting verlassen", teams: false)
+                precondition(zoom.joined)
+                var teams = CallControls()
+                teams.observe("hangup-button", teams: true)
+                teams.observe("Join now", teams: true)
+                precondition(!teams.joined)
+                teams.observe("Unmute (Ctrl+Shift+M)", teams: true)
+                precondition(teams.joined)
+            default: exit(2)
+            }
+            return
+        }
         // Listing reads device names only; it opens no stream and needs no stdin.
         if arguments.count == 2, arguments[1] == "--list-microphones" { listMicrophones() }
         guard arguments.count == 3 || arguments.count == 5, arguments[1] == "--track" else { fail("Use --track system|microphone [--device UID] or --list-microphones") }

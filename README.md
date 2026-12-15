@@ -26,6 +26,8 @@ Yogurt picks models to suit your computer. Choose **Meeting for Handy** if you w
 
 We continue to maintain Meeting for Handy at a slower pace, with a focus on reliable recording and bug fixes.
 
+**Unreleased macOS option** · [Call detection](docs/USER-GUIDE.md#macos-call-detection-unreleased) lets you choose a prompt or explicitly enable automatic recording for Zoom or Teams desktop calls. Manual recording remains the default. Detection on real Macs is still being validated.
+
 ## Download
 
 **[Latest release](https://github.com/Puma7/meeting-for-handy/releases/latest)** — open *Assets* and pick the package for your computer. What changed in each version is listed on the [releases page](https://github.com/Puma7/meeting-for-handy/releases).

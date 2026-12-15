@@ -156,7 +156,23 @@ export interface LibraryProgress {
   cancelRequested: boolean;
 }
 export type MeetingSummary = Omit<Meeting, "parts" | "warnings">;
+export interface CallConfig extends Omit<StartRequest, "title"> {
+  mode: "ask" | "automatic";
+  zoom: boolean;
+  teams: boolean;
+  chime: boolean;
+  confirmed: boolean;
+}
+export interface CallView {
+  config: CallConfig | null;
+  status: string;
+  prompt: number | null;
+  app: "zoom" | "teams" | null;
+  automaticRecording: boolean;
+}
 export interface AppState {
+  callDetection?: CallView | null;
+  recordingSources?: Omit<StartRequest, "title"> | null;
   microphoneReconnectAvailable?: boolean;
   version: string;
   handy: HandyStatus | null;
@@ -507,6 +523,8 @@ export interface PendingErasure {
   confirmedAt: string;
 }
 export interface DesktopApi {
+  configureCalls?(config: CallConfig | null): Promise<void>;
+  answerCall?(id: number, start: boolean): Promise<void>;
   previewMeetingErasure?(meetingId: string): Promise<string>;
   getMeetingErasurePreview?(jobId: string): Promise<ErasurePreview>;
   eraseMeetingNow?(
