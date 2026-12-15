@@ -15,9 +15,9 @@ Meeting for Handy ist eine eigenständige **Rust-/Tauri-Companion-App für [Hand
 
 ## Welche App passt zu mir?
 
-**Für einfache Meeting-Transkripte empfehlen wir [Yogurt](https://github.com/FrigadeHQ/yogurt#readme).** Die App transkribiert Meetings und erstellt Zusammenfassungen lokal unter macOS, Windows und Linux. Wenn du einem unterstützten Anruf in Zoom, Teams oder Google Meet beitrittst, kann Yogurt dich an die Aufnahme erinnern.
+**Für einfache Meeting-Transkripte empfehlen wir [Yogurt](https://github.com/FrigadeHQ/yogurt#readme).** Die App transkribiert Meetings und erstellt Zusammenfassungen lokal unter Windows, Linux und auf Macs mit Apple Silicon ab macOS 14.4. Wenn du einem unterstützten Anruf in Zoom, Teams oder Google Meet beitrittst, kann Yogurt dich an die Aufnahme erinnern.
 
-Yogurt wählt die Modelle passend zu deinem Rechner aus. Mit **Meeting for Handy** kannst du selbst ein kompatibles Sprachmodell aus Handy auswählen und ein eigenes Textmodell für Zusammenfassungen einrichten.
+Yogurt wählt die Modelle passend zu deinem Rechner aus. Mit **Meeting for Handy** kannst du selbst ein kompatibles Sprachmodell aus Handy auswählen und ein eigenes Textmodell für Zusammenfassungen einrichten. Die App läuft auch auf Intel-Macs ab macOS 15.
 
 Wir pflegen Meeting for Handy in geringerem Umfang weiter. Der Schwerpunkt liegt auf zuverlässiger Aufnahme und Fehlerbehebungen.
 

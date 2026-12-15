@@ -20,9 +20,9 @@ An independent **Rust + Tauri companion for [Handy](https://github.com/cjpais/Ha
 
 ## Which app should I use?
 
-**For everyday meeting transcripts, we recommend [Yogurt](https://github.com/FrigadeHQ/yogurt#readme).** It transcribes and summarizes meetings locally on macOS, Windows and Linux. It can also prompt you to record when you join a supported Zoom, Teams or Google Meet call.
+**For everyday meeting transcripts, we recommend [Yogurt](https://github.com/FrigadeHQ/yogurt#readme).** It transcribes and summarizes meetings locally on Windows, Linux and Apple silicon Macs running macOS 14.4 or later. It can also prompt you to record when you join a supported Zoom, Teams or Google Meet call.
 
-Yogurt picks models to suit your computer. Choose **Meeting for Handy** if you want to select a compatible speech model from Handy and configure your own text model for summaries.
+Yogurt picks models to suit your computer. Choose **Meeting for Handy** if you want to select a compatible speech model from Handy and configure your own text model for summaries. We also support Intel Macs running macOS 15 or later.
 
 We continue to maintain Meeting for Handy at a slower pace, with a focus on reliable recording and bug fixes.
 
