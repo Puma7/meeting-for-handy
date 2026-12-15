@@ -1,4 +1,4 @@
-Meeting for Handy 1.0.4 - additional third-party notices
+Meeting for Handy 1.1.0-beta.1 - additional third-party notices
 
 Rust dependency records and verbatim license texts: licenses/rust/aarch64-apple-darwin/.
 Frontend production dependency records and verbatim license texts: licenses/frontend/.

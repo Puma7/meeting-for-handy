@@ -1,8 +1,8 @@
 {
   "Target": "x86_64-apple-darwin",
-  "CargoLockSHA256": "5395d8536357a4a841d5a94a617d4cddd7bf1b9758bf8a4088351984cae6143e",
+  "CargoLockSHA256": "f2e823b588c2658ffc94660f8a41044e74d577f8a3e4bc011ba296ad2d1ccc59",
   "Scope": "Active Cargo resolve nodes, including build dependencies, filtered to this target; excludes workspace packages.",
-  "PackageCount": 329,
+  "PackageCount": 330,
   "Packages": [
     {
       "Name": "adler2",
@@ -710,21 +710,21 @@
     },
     {
       "Name": "cookie",
-      "Version": "0.18.1",
+      "Version": "0.18.3",
       "SPDX": "MIT OR Apache-2.0",
       "Repository": "https://github.com/SergioBenitez/cookie-rs",
       "Source": "registry+https://github.com/rust-lang/crates.io-index",
-      "SourceArchive": "https://crates.io/api/v1/crates/cookie/0.18.1/download",
+      "SourceArchive": "https://crates.io/api/v1/crates/cookie/0.18.3/download",
       "LicenseFiles": [
         {
           "OriginalFilename": "LICENSE-APACHE",
-          "File": "cookie-0.18.1-LICENSE-APACHE.txt",
+          "File": "cookie-0.18.3-LICENSE-APACHE.txt",
           "SHA256": "2773e20df8f4c52a026b5b578c7f2457341f5aa3fb6612fd87e1d2e1bd8f48ad",
           "Source": "provided-crate-file"
         },
         {
           "OriginalFilename": "LICENSE-MIT",
-          "File": "cookie-0.18.1-LICENSE-MIT.txt",
+          "File": "cookie-0.18.3-LICENSE-MIT.txt",
           "SHA256": "f28420c1906af38be726cd7842798f0194b27c41d6051c0d1e9ee348b8a4a0ea",
           "Source": "provided-crate-file"
         }
@@ -1819,21 +1819,21 @@
     },
     {
       "Name": "form_urlencoded",
-      "Version": "1.2.2",
+      "Version": "1.2.3",
       "SPDX": "MIT OR Apache-2.0",
       "Repository": "https://github.com/servo/rust-url",
       "Source": "registry+https://github.com/rust-lang/crates.io-index",
-      "SourceArchive": "https://crates.io/api/v1/crates/form_urlencoded/1.2.2/download",
+      "SourceArchive": "https://crates.io/api/v1/crates/form_urlencoded/1.2.3/download",
       "LicenseFiles": [
         {
           "OriginalFilename": "LICENSE-APACHE",
-          "File": "form_urlencoded-1.2.2-LICENSE-APACHE.txt",
+          "File": "form_urlencoded-1.2.3-LICENSE-APACHE.txt",
           "SHA256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
           "Source": "provided-crate-file"
         },
         {
           "OriginalFilename": "LICENSE-MIT",
-          "File": "form_urlencoded-1.2.2-LICENSE-MIT.txt",
+          "File": "form_urlencoded-1.2.3-LICENSE-MIT.txt",
           "SHA256": "20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e",
           "Source": "provided-crate-file"
         }
@@ -4717,21 +4717,21 @@
     },
     {
       "Name": "serde_json",
-      "Version": "1.0.145",
+      "Version": "1.0.157",
       "SPDX": "MIT OR Apache-2.0",
       "Repository": "https://github.com/serde-rs/json",
       "Source": "registry+https://github.com/rust-lang/crates.io-index",
-      "SourceArchive": "https://crates.io/api/v1/crates/serde_json/1.0.145/download",
+      "SourceArchive": "https://crates.io/api/v1/crates/serde_json/1.0.157/download",
       "LicenseFiles": [
         {
           "OriginalFilename": "LICENSE-APACHE",
-          "File": "serde_json-1.0.145-LICENSE-APACHE.txt",
+          "File": "serde_json-1.0.157-LICENSE-APACHE.txt",
           "SHA256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
           "Source": "provided-crate-file"
         },
         {
           "OriginalFilename": "LICENSE-MIT",
-          "File": "serde_json-1.0.145-LICENSE-MIT.txt",
+          "File": "serde_json-1.0.157-LICENSE-MIT.txt",
           "SHA256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
           "Source": "provided-crate-file"
         }
@@ -6462,21 +6462,21 @@
     },
     {
       "Name": "url",
-      "Version": "2.5.7",
+      "Version": "2.5.9",
       "SPDX": "MIT OR Apache-2.0",
       "Repository": "https://github.com/servo/rust-url",
       "Source": "registry+https://github.com/rust-lang/crates.io-index",
-      "SourceArchive": "https://crates.io/api/v1/crates/url/2.5.7/download",
+      "SourceArchive": "https://crates.io/api/v1/crates/url/2.5.9/download",
       "LicenseFiles": [
         {
           "OriginalFilename": "LICENSE-APACHE",
-          "File": "url-2.5.7-LICENSE-APACHE.txt",
+          "File": "url-2.5.9-LICENSE-APACHE.txt",
           "SHA256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
           "Source": "provided-crate-file"
         },
         {
           "OriginalFilename": "LICENSE-MIT",
-          "File": "url-2.5.7-LICENSE-MIT.txt",
+          "File": "url-2.5.9-LICENSE-MIT.txt",
           "SHA256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5",
           "Source": "provided-crate-file"
         }
@@ -6918,6 +6918,22 @@
           "OriginalFilename": "LICENSE",
           "File": "zlib-rs-0.6.8-LICENSE.txt",
           "SHA256": "e72111c52b7d96ebe25348dee19f0744f444d3c95ae6b1ecb6ccaecc5bce05ba",
+          "Source": "provided-crate-file"
+        }
+      ]
+    },
+    {
+      "Name": "zmij",
+      "Version": "1.0.23",
+      "SPDX": "MIT",
+      "Repository": "https://github.com/dtolnay/zmij",
+      "Source": "registry+https://github.com/rust-lang/crates.io-index",
+      "SourceArchive": "https://crates.io/api/v1/crates/zmij/1.0.23/download",
+      "LicenseFiles": [
+        {
+          "OriginalFilename": "LICENSE-MIT",
+          "File": "zmij-1.0.23-LICENSE-MIT.txt",
+          "SHA256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
           "Source": "provided-crate-file"
         }
       ]
