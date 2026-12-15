@@ -8,6 +8,24 @@ During a recording, pause/resume controls the app's capture; the separate app mi
 
 Use **Save transcript** to choose a complete TXT, Markdown or JSON snapshot of the selected meeting, including both available tracks. Markdown escapes active input; JSON retains source IDs and section times. These are section times, not precise word alignment. Each export is an additional file; original journals, saved analyses and earlier exports are retained. **Open session folder** opens that meeting's local audio, journals and exports. General MP3/MP4/WAV import and individual result-tab export remain [roadmap work](OPTIONAL_FEATURE_ROADMAP.md).
 
+## macOS call detection (unreleased)
+
+Leave **Settings → App and audio → Call detection** on **Manual** for the usual quiet workflow. No call checks or notification sounds run in this mode. Windows and Linux keep that workflow.
+
+1. In **Meeting**, choose a downloaded speech model and your audio sources. Obtain consent from everyone before recording. **All computer audio** can be recorded, including unrelated apps. Muting Teams or Zoom does not mute the app's separate microphone track.
+2. Select **Ask once per call** or **Record automatically**, choose one or both desktop apps and optionally enable **Play a sound**. Automatic recording requires a separate confirmation. The sound is a local system beep and may be inaudible. It does not notify participants.
+3. Choose **Enable detection**. If prompted, grant access to Meeting for Handy or its HandyMeetingCapture helper under macOS **Privacy & Security → Accessibility**, then enable again. Audio capture permissions are separate. Keep the app running. Wait for **Ready for the next call** before joining.
+4. With **Ask**, the app comes forward. **Dismiss** skips the detected call. **Start recording** checks the call again before starting. Stop the recording manually. With **Automatic**, the app comes forward and starts recording without a click. End it yourself at any time. Loss of the detected call also requests a stop for that automatic session. Check the recording indicator, especially if controls disappear or the microphone is reconnecting.
+5. To change the selection, turn detection off, update the model or devices and enable it again. The selections stay fixed while armed. The macOS default microphone follows the system default. Quitting returns to Manual.
+
+Detection looks for both microphone and leave buttons in one accessible Zoom or Teams window with supported English or German controls. Web calls and other clients are outside scope. Only the result and client process identifier return to the app. No call transcript, window title or participant list is requested. The helper does not open audio during detection.
+
+Two matching observations are required. Automatic mode first waits for three idle observations. Each check is followed by a two-second pause. A new prompt requires three consecutive idle observations between calls. This can miss the beginning of a call or merge back-to-back calls into one detected interval. Hidden controls, client updates and inaccessible windows can cause missed, repeated or premature detections. Automatic stopping is subject to polling and device delays. Use Manual when exact boundaries matter.
+
+The desktop API exposes optional `get_app_state.callDetection`, `configure_calls({config})` (null disables) and `answer_call({id,start})` for the main window. An answer expires with the detected call. The private agent connection retains its own visible per-session approval. Its capabilities do not include enabling call detection or reading these recordings.
+
+**Validation still required** on Intel and Apple silicon with synthetic calls only. Check both apps separately and together, pre-join and idle windows, refusal and revocation of permissions, dismiss and rejoin, optional sound, stopping manually, minimized windows, interruptions, recovery and a two-hour recording. Verify saved track boundaries and confirm no capture before approval. Simulated state transitions and control labels cannot establish real client compatibility.
+
 ## Recording status and transcript order (unreleased)
 
 While a recording runs, the sidebar shows it on every page: a pulsing red mark with the running time, the processor and memory load of the whole computer (not only this app; highlighted from 90 %), notices about the recording, whether recognition keeps up, and the latest recognized words. Click it to return to the recording. A value the system does not provide is shown as "—". **Newest first** above the transcript shows the latest sections at the top; the choice is remembered on this computer and changes neither the transcript nor its exports.

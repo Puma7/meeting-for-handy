@@ -1,6 +1,7 @@
 mod agent;
 mod app_commands;
 mod asr;
+mod call_detection;
 mod cli;
 mod credential_commands;
 mod credential_service;
@@ -129,6 +130,7 @@ fn meeting_view(mut data: SessionData, preview: bool) -> MeetingView {
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 struct AppView {
+    call_detection: Option<call_detection::View>,
     version: &'static str,
     handy: Option<HandyStatus>,
     active_meeting: Option<MeetingView>,
@@ -151,6 +153,7 @@ struct Active {
 }
 #[derive(Default)]
 struct Inner {
+    calls: call_detection::Controller,
     handy: Option<HandyStatus>,
     executable: Option<PathBuf>,
     active: Option<Active>,
@@ -374,6 +377,7 @@ impl Service {
             inner.error.clone()
         };
         Ok(AppView {
+            call_detection: call_detection::available().then(|| inner.calls.view()),
             version: VERSION,
             handy: inner.handy.clone(),
             active_meeting,
@@ -626,6 +630,14 @@ impl Service {
     /// Serialize recording start, check supplied agent approval and transfer admission to Active.
     /// Ordinary errors clear the transition and reach the UI.
     fn start_for(&self, request: StartRequest, owner: Option<String>) -> AppResult<MeetingView> {
+        self.start_checked(request, owner, None)
+    }
+    fn start_checked(
+        &self,
+        request: StartRequest,
+        owner: Option<String>,
+        ticket: Option<&call_detection::Ticket>,
+    ) -> AppResult<MeetingView> {
         let _gate = self.try_transition()?;
         self.reap_finished()?;
         if let Some(owner) = owner.as_deref() {
@@ -640,11 +652,15 @@ impl Service {
                         .into(),
                 );
             }
+            inner.calls.admit(ticket)?;
             inner.transitioning = true;
         }
-        let result = self.start_inner(request, owner, lease);
+        let result = self.start_inner(request, owner, lease, ticket);
         let mut inner = self.lock()?;
         inner.transitioning = false;
+        if let (Some(ticket), Ok(view)) = (ticket, &result) {
+            inner.calls.started(ticket, &view.data.id);
+        }
         if let Err(error) = &result {
             inner.error = Some(error.clone());
         }
@@ -657,6 +673,7 @@ impl Service {
         request: StartRequest,
         owner: Option<String>,
         lease: operations::Lease,
+        ticket: Option<&call_detection::Ticket>,
     ) -> AppResult<MeetingView> {
         if request.title.chars().count() > 200 || request.model_id.len() > 4096 {
             return Err("Titel oder Modellkennung ist zu lang.".into());
@@ -689,6 +706,9 @@ impl Service {
             })
             .transpose()?;
         let backend = backend_directory()?;
+        if let Some(ticket) = ticket {
+            ticket.recheck()?;
+        }
         let store=SessionStore::create(&self.root.join("sessions"),&request.title,&model.id,&system.name,microphone.map(|m|m.name.as_str())).map_err(|_|"Die Sitzung konnte nicht angelegt werden. Freien Speicherplatz und Ordnerrechte prüfen.")?;
         let provenance = serde_json::json!({"applicationVersion":VERSION,"handyInstallation":catalog.installation,"catalogFingerprint":catalog.fingerprint_sha256,"catalogObservedAtUnixMs":catalog.fetched_at_unix_ms,"model":model,"resolvedModel":resolved,"nativeRuntime":handy_bridge::native::runtime_identity(),"capabilityPolicy":"metadata-before-capture; actual-capability-in-isolated-worker","trackInference":if batch {"sequential-closed-sections-during-and-after-capture"} else {"one-isolated-model-per-track"}});
         handy_bridge::write_model_snapshot(store.folder(), model, &resolved, &provenance)
@@ -757,17 +777,21 @@ impl Service {
     /// Stopping must not wait for a slow microphone: end a running reconnect and wait until
     /// it has returned the capture, so the regular stop below closes every track. Returns
     /// whether a reconnect was running.
-    fn cancel_microphone_reconnect(&self) -> AppResult<bool> {
+    fn cancel_microphone_reconnect(&self, call: Option<&str>) -> AppResult<bool> {
         use std::time::{Duration, Instant};
         let deadline = Instant::now() + Duration::from_secs(90);
         let mut cancelled = false;
         loop {
-            match &self.lock()?.reconnect_cancel {
-                None => return Ok(cancelled),
-                Some(cancel) => {
-                    cancel.store(true, Ordering::Release);
-                    cancelled = true;
+            {
+                let inner = self.lock()?;
+                if call.is_some_and(|id| !inner.calls.owns(id)) {
+                    return Err("The call recording is no longer active".into());
                 }
+                let Some(cancel) = &inner.reconnect_cancel else {
+                    return Ok(cancelled);
+                };
+                cancel.store(true, Ordering::Release);
+                cancelled = true;
             }
             if Instant::now() >= deadline {
                 return Err("Das Mikrofon wird noch verbunden; bitte erneut „Meeting beenden“ wählen. / The microphone is still reconnecting; choose Stop meeting again.".into());
@@ -781,7 +805,7 @@ impl Service {
         // Only a manual recording can be reconnecting; an agent never stops it from here.
         // A cancelled reconnect still holds the transition briefly while it returns; wait
         // for it instead of refusing the stop.
-        let _gate = if owner.is_none() && self.cancel_microphone_reconnect()? {
+        let _gate = if owner.is_none() && self.cancel_microphone_reconnect(session)? {
             self.wait_for_transition()?
         } else {
             self.try_transition()?
@@ -796,7 +820,8 @@ impl Service {
             {
                 return Err("This agent does not own the active recording".into());
             }
-            if session.is_some()
+            if owner.is_some()
+                && session.is_some()
                 && !inner.active.as_ref().is_some_and(|active| {
                     active
                         .store
@@ -806,6 +831,20 @@ impl Service {
             {
                 return Err("The requested recording is no longer active".into());
             }
+            // A call stop must remain possible if a storage error prevents reading
+            // a preview. The controller binds the session under this same gate.
+            if owner.is_none()
+                && session.is_some_and(|id| {
+                    !inner.calls.owns(id)
+                        || inner
+                            .active
+                            .as_ref()
+                            .is_none_or(|a| a.owner.is_some() || a.capture.is_none())
+                })
+            {
+                return Err("The call recording is no longer active".into());
+            }
+            inner.calls.stopped();
             inner.transitioning = true;
             match inner.active.take() {
                 Some(active) => active,
@@ -1304,7 +1343,7 @@ pub fn run() {
         if std::env::args().skip(1).eq(["--agent", "serve"]) { agent::start_stdio(Arc::clone(&service)).map_err(std::io::Error::other)?; }
         tauri::async_runtime::spawn_blocking(move|| {let _=service.refresh(None);});
         Ok(())
-    }).invoke_handler(tauri::generate_handler![deletion_commands::preview_meeting_erasure,deletion_commands::get_meeting_erasure_preview,deletion_commands::erase_meeting_now,deletion_commands::list_pending_erasures,path_selection::choose_handy_executable,path_selection::choose_ffmpeg_executable,path_selection::choose_legacy_manifest,app_commands::get_app_state,setup_probe::check_meeting_setup,setup_probe::cancel_meeting_setup,protected_profile::protected_profile_status,protected_profile::create_protected_profile,protected_profile::open_protected_profile,protected_profile::cancel_protected_profile_migration,sealed_commands::create_encrypted_backup,sealed_commands::recover_encrypted_backup,sealed_commands::cancel_encrypted_backup,app_commands::get_audio_levels,app_commands::get_system_load,retention_commands::list_audio_copies,retention_commands::transcribe_audio_copy,retention_commands::compact_archive,retention_commands::list_archives,retention_commands::list_unfinished_deletions,retention_commands::resume_permanent_deletion,retention_commands::restore_archive,retention_commands::apply_retention,retention_commands::get_retention_policy,retention_commands::save_retention_policy,retention_commands::preview_retention,retention_commands::get_retention_plan,retention_commands::get_maintenance_progress,retention_commands::cancel_maintenance,library_commands::edit_meeting_metadata,library_commands::search_meetings,history_questions::ask_meeting_history,library_commands::rebuild_search_index,library_commands::get_library_progress,library_commands::cancel_library_job,speaker_commands::archive_speaker_model_checks,speaker_commands::check_speaker_model,speaker_commands::get_speaker_labels,speaker_commands::save_speaker_labels,speaker_commands::start_speaker_experiment,speaker_commands::get_speaker_progress,speaker_commands::get_speaker_sections,speaker_commands::cancel_speaker_experiment,update_commands::check_for_update,update_commands::download_update,update_commands::get_update_progress,update_commands::cancel_update,update_commands::install_update,update_commands::open_release_page,app_commands::refresh_handy,app_commands::list_devices,app_commands::start_meeting,app_commands::stop_meeting,app_commands::set_capture_paused,app_commands::set_microphone_muted,app_commands::reconnect_microphone,app_commands::agent_decide_recording,app_commands::agent_revoke,app_commands::list_meetings,app_commands::get_meeting,app_commands::resume_meeting,app_commands::import_legacy,app_commands::copy_text,app_commands::open_meeting_folder,app_commands::export_transcript,app_commands::generate_notes,app_commands::list_analyses,notes_commands::list_unfinished_analyses,notes_commands::list_text_models,notes_commands::get_notes_progress,notes_commands::cancel_notes,notes_commands::notes_markdown,live_commands::list_workspace_history,live_commands::read_workspace_history,live_commands::export_workspace_results,live_commands::start_live_notes,live_commands::stop_live_notes,live_commands::refresh_live_notes,live_commands::set_live_notes_interval,live_commands::get_live_notes,live_commands::set_workspace_context,source_audio::get_source_audio,source_audio::get_transcript_audio,live_commands::local_model_setup,live_commands::pull_ollama_model,live_commands::get_model_pull_progress,live_commands::cancel_model_pull,template_commands::list_templates,template_commands::save_templates,template_commands::import_templates,credential_commands::credential_status,credential_commands::save_credential,credential_commands::remove_credential])
+    }).invoke_handler(tauri::generate_handler![call_detection::configure_calls,call_detection::answer_call,deletion_commands::preview_meeting_erasure,deletion_commands::get_meeting_erasure_preview,deletion_commands::erase_meeting_now,deletion_commands::list_pending_erasures,path_selection::choose_handy_executable,path_selection::choose_ffmpeg_executable,path_selection::choose_legacy_manifest,app_commands::get_app_state,setup_probe::check_meeting_setup,setup_probe::cancel_meeting_setup,protected_profile::protected_profile_status,protected_profile::create_protected_profile,protected_profile::open_protected_profile,protected_profile::cancel_protected_profile_migration,sealed_commands::create_encrypted_backup,sealed_commands::recover_encrypted_backup,sealed_commands::cancel_encrypted_backup,app_commands::get_audio_levels,app_commands::get_system_load,retention_commands::list_audio_copies,retention_commands::transcribe_audio_copy,retention_commands::compact_archive,retention_commands::list_archives,retention_commands::list_unfinished_deletions,retention_commands::resume_permanent_deletion,retention_commands::restore_archive,retention_commands::apply_retention,retention_commands::get_retention_policy,retention_commands::save_retention_policy,retention_commands::preview_retention,retention_commands::get_retention_plan,retention_commands::get_maintenance_progress,retention_commands::cancel_maintenance,library_commands::edit_meeting_metadata,library_commands::search_meetings,history_questions::ask_meeting_history,library_commands::rebuild_search_index,library_commands::get_library_progress,library_commands::cancel_library_job,speaker_commands::archive_speaker_model_checks,speaker_commands::check_speaker_model,speaker_commands::get_speaker_labels,speaker_commands::save_speaker_labels,speaker_commands::start_speaker_experiment,speaker_commands::get_speaker_progress,speaker_commands::get_speaker_sections,speaker_commands::cancel_speaker_experiment,update_commands::check_for_update,update_commands::download_update,update_commands::get_update_progress,update_commands::cancel_update,update_commands::install_update,update_commands::open_release_page,app_commands::refresh_handy,app_commands::list_devices,app_commands::start_meeting,app_commands::stop_meeting,app_commands::set_capture_paused,app_commands::set_microphone_muted,app_commands::reconnect_microphone,app_commands::agent_decide_recording,app_commands::agent_revoke,app_commands::list_meetings,app_commands::get_meeting,app_commands::resume_meeting,app_commands::import_legacy,app_commands::copy_text,app_commands::open_meeting_folder,app_commands::export_transcript,app_commands::generate_notes,app_commands::list_analyses,notes_commands::list_unfinished_analyses,notes_commands::list_text_models,notes_commands::get_notes_progress,notes_commands::cancel_notes,notes_commands::notes_markdown,live_commands::list_workspace_history,live_commands::read_workspace_history,live_commands::export_workspace_results,live_commands::start_live_notes,live_commands::stop_live_notes,live_commands::refresh_live_notes,live_commands::set_live_notes_interval,live_commands::get_live_notes,live_commands::set_workspace_context,source_audio::get_source_audio,source_audio::get_transcript_audio,live_commands::local_model_setup,live_commands::pull_ollama_model,live_commands::get_model_pull_progress,live_commands::cancel_model_pull,template_commands::list_templates,template_commands::save_templates,template_commands::import_templates,credential_commands::credential_status,credential_commands::save_credential,credential_commands::remove_credential])
     .on_window_event(handle_window_event);
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     if let Some(service) = protected_service {

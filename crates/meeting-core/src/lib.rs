@@ -15,6 +15,8 @@ pub mod speakers;
 mod storage;
 
 pub use audio_levels::{AudioLevel, AudioLevelStatus, CaptureAudioLevels};
+#[cfg(target_os = "macos")]
+pub use capture::mac_call_query;
 pub use capture::{
     list_devices, read_capture_control_events, CaptureControlEvent, CaptureControlLog,
     CaptureControlSnapshot, CaptureController, CaptureOptions, PortableStartupTiming,

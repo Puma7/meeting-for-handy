@@ -17,6 +17,7 @@ if [[ "$rid" = linux-x64 ]]; then
 else
   tools="$(mktemp -d "$root/.build/rust-mac-tools.XXXXXX")"
   xcrun swiftc -parse-as-library -swift-version 5 -warnings-as-errors -O -target "$swift_target" platform/macos/HandyMeetingCapture.swift -o "$tools/HandyMeetingCapture" -framework AVFoundation -framework ScreenCaptureKit -framework CoreMedia -framework CoreAudio -framework AudioToolbox
+  "$tools/HandyMeetingCapture" --call-check
   iconset="$tools/HandyMeeting.iconset"
   mkdir "$iconset"
   for size in 16 32 128 256 512; do

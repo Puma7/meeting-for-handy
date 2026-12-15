@@ -4,6 +4,8 @@ From 1.0.8 on, the changes of every version are listed automatically in its [Git
 
 ## Project direction
 
+- Unreleased [#48](https://github.com/Puma7/meeting-for-handy/issues/48) adds opt-in macOS call prompts, a separate sound switch and confirmed automatic recording for selected Zoom and Teams clients. Manual recording stays the default. [Setup and test limits](docs/USER-GUIDE.md#macos-call-detection-unreleased).
+
 - We recommend [Yogurt](https://github.com/FrigadeHQ/yogurt#readme) for everyday transcripts and call reminders. Meeting for Handy remains maintained at a slower pace for users who want to choose their models. See [the macOS call detection discussion](https://github.com/Puma7/meeting-for-handy/issues/48).
 
 ## Planned for 2.0

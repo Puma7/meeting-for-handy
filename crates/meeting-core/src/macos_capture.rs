@@ -50,6 +50,17 @@ fn helper() -> Result<PathBuf> {
     Ok(helper)
 }
 
+/// Run only the non-capturing call modes of the bundled helper with the existing query deadline.
+pub fn mac_call_query(mode: &str) -> Result<String> {
+    if !matches!(
+        mode,
+        "--call-zoom" | "--call-teams" | "--call-both" | "--call-permission" | "--call-chime"
+    ) {
+        return Err("Unknown call query".into());
+    }
+    portable::query_command(Command::new(helper()?).arg(mode), MISSING_HELPER)
+}
+
 /// Adds validated listed microphones when available while retaining the default choices on query failure.
 pub(super) fn list_devices() -> Result<Vec<AudioDevice>> {
     let mut devices = default_devices();

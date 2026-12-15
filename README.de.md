@@ -21,6 +21,8 @@ Yogurt wählt die Modelle passend zu deinem Rechner aus. Mit **Meeting for Handy
 
 Wir pflegen Meeting for Handy in geringerem Umfang weiter. Der Schwerpunkt liegt auf zuverlässiger Aufnahme und Fehlerbehebungen.
 
+**In Entwicklung für macOS** · Mit der [Anruferkennung](docs/USER-GUIDE.md#macos-call-detection-unreleased) kannst du für die Desktop-Apps Zoom und Teams eine Rückfrage oder eine ausdrücklich freigegebene automatische Aufnahme wählen. Standard bleibt der manuelle Start. Die Prüfung auf echten Macs steht noch aus.
+
 ## Download
 
 **[Aktueller Release](https://github.com/Puma7/meeting-for-handy/releases/latest)** – unter *Assets* das passende Paket wählen. Was sich in jeder Version geändert hat, steht auf der [Release-Seite](https://github.com/Puma7/meeting-for-handy/releases).

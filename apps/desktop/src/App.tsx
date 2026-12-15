@@ -18,6 +18,7 @@ import EncryptedBackup, { type BackupResult } from "./views/EncryptedBackup";
 import LibraryStatus from "./views/LibraryStatus";
 import UpdatePanel from "./views/UpdatePanel";
 import SettingsView from "./views/SettingsView";
+import { CallNotice, CallSettings } from "./views/CallDetection";
 import HistoryList from "./views/HistoryList";
 import MaintenanceStatus from "./views/MaintenanceStatus";
 import NotesView from "./views/NotesView";
@@ -2273,11 +2274,37 @@ export default function App({ api = desktopApi }: { api?: DesktopApi }) {
     />
   );
   const pendingAgentRequest = app?.agent?.pending?.status === "pending";
+  const calls =
+    api.configureCalls && api.answerCall ? app?.callDetection : null;
+  const configureCalls = (config: import("./types").CallConfig | null) =>
+    action(async () => {
+      await api.configureCalls!(config);
+      await poll();
+    });
+  const callNotice =
+    calls?.config && !modalOpen ? (
+      <CallNotice
+        view={calls}
+        de={locale === "de"}
+        devices={devices}
+        blocked={busy || !connected || isStopping}
+        stop={stop}
+        disable={() => configureCalls(null)}
+        answer={(id, start) =>
+          action(async () => {
+            await api.answerCall!(id, start);
+            await poll();
+          })
+        }
+      />
+    ) : null;
   const workspaceNotices =
+    callNotice ||
     pendingAgentRequest ||
     erasureNotice ||
     deviceLosses.some((loss) => !loss.dismissed) ? (
       <>
+        {callNotice}
         {pendingAgentRequest && (
           <div role="alert" className="notice warning workspace-agent-notice">
             <span>
@@ -2458,6 +2485,7 @@ export default function App({ api = desktopApi }: { api?: DesktopApi }) {
         }
       />
       <main ref={mainRef}>
+        {callNotice}
         {erasureStatus}
         {page === "history" && canEraseMeeting && (
           <PendingErasures
@@ -3048,6 +3076,43 @@ export default function App({ api = desktopApi }: { api?: DesktopApi }) {
         )}
         {page === "settings" && (
           <SettingsView
+            callSettings={
+              calls && (
+                <CallSettings
+                  key={calls.config ? "enabled" : "off"}
+                  view={calls}
+                  de={locale === "de"}
+                  devices={devices}
+                  blocked={
+                    busy ||
+                    !connected ||
+                    recording ||
+                    catchingUp ||
+                    isStopping ||
+                    refreshingHandy ||
+                    !!app?.transitioning
+                  }
+                  configure={configureCalls}
+                  source={{
+                    modelId: models.some((m) => m.id === modelId)
+                      ? modelId
+                      : "",
+                    systemDeviceId: devices.some(
+                      (d) => d.source === "system" && d.id === systemId,
+                    )
+                      ? systemId
+                      : "",
+                    microphoneDeviceId: micEnabled
+                      ? devices.some(
+                          (d) => d.source === "microphone" && d.id === micId,
+                        )
+                        ? micId
+                        : ""
+                      : null,
+                  }}
+                />
+              )
+            }
             textModelSettings={textModelSettings}
             speakerModelSettings={
               api.checkSpeakerModel
