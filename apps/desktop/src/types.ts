@@ -172,6 +172,7 @@ export interface CallView {
 }
 export interface AppState {
   callDetection?: CallView | null;
+  recordingSources?: Omit<StartRequest, "title"> | null;
   microphoneReconnectAvailable?: boolean;
   version: string;
   handy: HandyStatus | null;

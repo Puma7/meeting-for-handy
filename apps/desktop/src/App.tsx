@@ -526,6 +526,14 @@ export default function App({ api = desktopApi }: { api?: DesktopApi }) {
     setDeviceLosses(next);
   }, []);
   const meetingId = app?.activeMeeting?.id ?? null;
+  const liveSources = recording ? app?.recordingSources : null;
+  const liveMicEnabled = liveSources
+    ? Boolean(liveSources.microphoneDeviceId)
+    : micEnabled;
+  const liveMicId = liveSources
+    ? (liveSources.microphoneDeviceId ?? "")
+    : micId;
+  const liveSystemId = liveSources?.systemDeviceId ?? systemId;
   const selectionRef = useRef({
     systemId,
     micId,
@@ -533,7 +541,13 @@ export default function App({ api = desktopApi }: { api?: DesktopApi }) {
     recording,
     meetingId,
   });
-  selectionRef.current = { systemId, micId, micEnabled, recording, meetingId };
+  selectionRef.current = {
+    systemId: liveSystemId,
+    micId: liveMicId,
+    micEnabled: liveMicEnabled,
+    recording,
+    meetingId,
+  };
   /**
    * Merges a completed result only into its still-selected meeting and removes the
    * corresponding resumable placeholder.
@@ -909,8 +923,10 @@ export default function App({ api = desktopApi }: { api?: DesktopApi }) {
         losses.some((loss, index) => loss !== deviceLossesRef.current[index])
       )
         updateDeviceLosses(losses);
-      setSystemId(chosen.system);
-      setMicId(chosen.microphone);
+      if (!current.recording) {
+        setSystemId(chosen.system);
+        setMicId(chosen.microphone);
+      }
     },
     [updateDeviceLosses],
   );
@@ -2399,7 +2415,7 @@ export default function App({ api = desktopApi }: { api?: DesktopApi }) {
             recording &&
             connected &&
             !agentOwnsCapture &&
-            micEnabled &&
+            (app?.captureControl?.hasMicrophone ?? liveMicEnabled) &&
             api.setMicrophoneMuted
               ? () =>
                   changeMicrophoneMute(!app?.captureControl?.microphoneMuted)
@@ -2472,7 +2488,7 @@ export default function App({ api = desktopApi }: { api?: DesktopApi }) {
               }
               warningCount={new Set(app.activeMeeting.warnings).size}
               microphoneSilent={
-                micEnabled &&
+                liveMicEnabled &&
                 app.captureControl?.hasMicrophone === false &&
                 !app.captureControl.paused
               }
@@ -2747,11 +2763,13 @@ export default function App({ api = desktopApi }: { api?: DesktopApi }) {
                 ? (fileExport?.file ?? null)
                 : null
             }
-            modelId={modelId}
-            systemId={systemId}
-            micId={micId}
-            micEnabled={micEnabled}
-            microphoneRequested={microphonePreference !== false}
+            modelId={liveSources?.modelId ?? modelId}
+            systemId={liveSystemId}
+            micId={liveMicId}
+            micEnabled={liveMicEnabled}
+            microphoneRequested={
+              liveSources ? liveMicEnabled : microphonePreference !== false
+            }
             models={models}
             devices={devices}
             copied={copied === "transcript"}

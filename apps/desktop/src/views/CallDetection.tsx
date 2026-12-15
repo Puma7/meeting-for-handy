@@ -291,7 +291,7 @@ export function CallNotice({
     return null;
   return (
     <aside
-      className="call-notice"
+      className="call-notice notice"
       role={id !== null || warning ? "alert" : "status"}
     >
       <PhoneIncoming size={18} aria-hidden="true" />

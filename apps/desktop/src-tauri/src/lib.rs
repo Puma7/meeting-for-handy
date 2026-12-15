@@ -131,6 +131,7 @@ fn meeting_view(mut data: SessionData, preview: bool) -> MeetingView {
 #[serde(rename_all = "camelCase")]
 struct AppView {
     call_detection: Option<call_detection::View>,
+    recording_sources: Option<RecordingSources>,
     version: &'static str,
     handy: Option<HandyStatus>,
     active_meeting: Option<MeetingView>,
@@ -154,6 +155,7 @@ struct Active {
 #[derive(Default)]
 struct Inner {
     calls: call_detection::Controller,
+    recording_sources: Option<RecordingSources>,
     handy: Option<HandyStatus>,
     executable: Option<PathBuf>,
     active: Option<Active>,
@@ -378,6 +380,7 @@ impl Service {
         };
         Ok(AppView {
             call_detection: call_detection::available().then(|| inner.calls.view()),
+            recording_sources: inner.recording_sources.clone(),
             version: VERSION,
             handy: inner.handy.clone(),
             active_meeting,
@@ -761,6 +764,13 @@ impl Service {
             .map_err(|_| "Sitzungsstand nicht lesbar.")?;
         let mut inner = self.lock()?;
         inner.error = None;
+        // Keep the actual capture sources independent of both the next manual
+        // selection and detection being disabled during a prompt-started call.
+        inner.recording_sources = Some(RecordingSources {
+            model_id: request.model_id,
+            system_device_id: request.system_device_id,
+            microphone_device_id: request.microphone_device_id,
+        });
         inner.active = Some(Active {
             _operation: Some(lease),
             owner,
@@ -845,6 +855,7 @@ impl Service {
                 return Err("The call recording is no longer active".into());
             }
             inner.calls.stopped();
+            inner.recording_sources = None;
             inner.transitioning = true;
             match inner.active.take() {
                 Some(active) => active,
@@ -1176,6 +1187,13 @@ fn backend_directory() -> AppResult<PathBuf> {
     } else {
         Ok(directory.to_owned())
     }
+}
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct RecordingSources {
+    model_id: String,
+    system_device_id: String,
+    microphone_device_id: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

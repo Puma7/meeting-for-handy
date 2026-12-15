@@ -613,9 +613,9 @@ it.each(["session", "saved"] as const)(
 
 it.each(
   (["de", "en"] as const).flatMap((locale) =>
-    (["manual", "agent-other", "agent-owned", "disconnected"] as const).map(
-      (scenario) => ({ locale, scenario }),
-    ),
+    (
+      ["manual", "call", "agent-other", "agent-owned", "disconnected"] as const
+    ).map((scenario) => ({ locale, scenario })),
   ),
 )(
   "offers workspace capture controls only for connected manual ownership ($locale/$scenario)",
@@ -634,6 +634,18 @@ it.each(
     let current: AppState = state();
     let disconnected = false;
     const api = fakeApi(active);
+    if (scenario === "call") {
+      vi.mocked(api.listDevices).mockResolvedValue([
+        { id: "out", name: "Output", source: "system", isDefault: true },
+        {
+          id: "mic",
+          name: "Manual mic",
+          source: "microphone",
+          isDefault: true,
+        },
+        { id: "armed", name: "Armed mic", source: "microphone" },
+      ]);
+    }
     api.getAppState = vi.fn(async () => {
       if (disconnected) throw "Synthetic disconnected core";
       return current;
@@ -673,9 +685,20 @@ it.each(
           screen.getByRole("checkbox", { name: t.microphone }),
         ).toHaveProperty("checked", true),
       );
+      if (scenario === "call") {
+        fireEvent.click(screen.getByRole("checkbox", { name: t.microphone }));
+      }
       current = {
         ...state(active),
         recording: true,
+        recordingSources:
+          scenario === "call"
+            ? {
+                systemDeviceId: "out",
+                microphoneDeviceId: "armed",
+                modelId: active.modelId,
+              }
+            : null,
         captureControl: {
           paused: false,
           microphoneMuted: false,
@@ -716,6 +739,20 @@ it.each(
       const pause = locale === "de" ? "Aufnahme pausieren" : "Pause recording";
       const mute =
         locale === "de" ? "Mikrofon stummschalten" : "Mute microphone";
+      if (scenario === "call") {
+        expect.soft(shadow.queryByRole("button", { name: mute })).toBeTruthy();
+        vi.mocked(api.listDevices).mockResolvedValue([
+          { id: "out", name: "Output", source: "system", isDefault: true },
+          {
+            id: "mic",
+            name: "Manual mic",
+            source: "microphone",
+            isDefault: true,
+          },
+        ]);
+        fireEvent.focus(window);
+        expect(await shadow.findByText(/Armed mic/)).toBeTruthy();
+      }
       if (scenario === "agent-owned" || scenario === "disconnected") {
         expect.soft(shadow.queryByRole("button", { name: pause })).toBeNull();
         expect.soft(shadow.queryByRole("button", { name: mute })).toBeNull();
