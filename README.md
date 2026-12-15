@@ -18,6 +18,14 @@
 
 An independent **Rust + Tauri companion for [Handy](https://github.com/cjpais/Handy)**. Record the audio of Zoom, Teams or any other desktop meeting, optionally your microphone as a separate track, and transcribe it locally while the meeting runs. A live summary keeps up during the meeting; afterwards you turn the transcript into summaries, decisions and tasks — without sending audio to a cloud service.
 
+## Which app should I use?
+
+**For everyday meeting transcripts, we recommend [Yogurt](https://github.com/FrigadeHQ/yogurt#readme).** It transcribes and summarizes meetings locally on macOS, Windows and Linux. It can also prompt you to record when you join a supported Zoom, Teams or Google Meet call.
+
+Yogurt picks models to suit your computer. Choose **Meeting for Handy** if you want to select a compatible speech model from Handy and configure your own text model for summaries.
+
+We continue to maintain Meeting for Handy at a slower pace, with a focus on reliable recording and bug fixes.
+
 ## Download
 
 **[Latest release](https://github.com/Puma7/meeting-for-handy/releases/latest)** — open *Assets* and pick the package for your computer. What changed in each version is listed on the [releases page](https://github.com/Puma7/meeting-for-handy/releases).

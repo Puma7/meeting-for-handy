@@ -2,6 +2,10 @@
 
 From 1.0.8 on, the changes of every version are listed automatically in its [GitHub release](https://github.com/Puma7/meeting-for-handy/releases): creating the release generates the notes from the merged pull requests. This file keeps the history up to 1.0.7 and the plans that are not tied to a release.
 
+## Project direction
+
+- We recommend [Yogurt](https://github.com/FrigadeHQ/yogurt#readme) for everyday transcripts and call reminders. Meeting for Handy remains maintained at a slower pace for users who want to choose their models. See [the macOS call detection discussion](https://github.com/Puma7/meeting-for-handy/issues/48).
+
 ## Planned for 2.0
 
 - Remove the C# prototype (0.4/0.5): `src/`, `verify.ps1`, `build.ps1`, `setup-native.ps1`, `global.json`, `NuGet.config`, `System.Numerics.Tensors.*`, the NuGet/Avalonia/Inter license files and `docs/legacy/`. The repository then contains only the Rust project.
