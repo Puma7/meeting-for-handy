@@ -174,6 +174,42 @@ pub(super) fn record(
 mod tests {
     use super::*;
 
+    /// Draft CI skips packaging. Exercise the real Swift entry point with synthetic
+    /// labels on both Mac architectures without touching Accessibility or any device.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn call_control_classifier_runs_without_capture_or_permissions() {
+        let directory = tempfile::tempdir().unwrap();
+        let binary = directory.path().join("HandyMeetingCapture");
+        let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../platform/macos/HandyMeetingCapture.swift");
+        let target = if cfg!(target_arch = "aarch64") {
+            "arm64-apple-macos13.0"
+        } else {
+            "x86_64-apple-macos13.0"
+        };
+        assert!(Command::new("xcrun")
+            .args([
+                "swiftc",
+                "-parse-as-library",
+                "-swift-version",
+                "5",
+                "-warnings-as-errors",
+                "-target",
+                target
+            ])
+            .arg(source)
+            .arg("-o")
+            .arg(&binary)
+            .status()
+            .unwrap()
+            .success());
+        let result =
+            portable::query_command(Command::new(binary).arg("--call-check"), MISSING_HELPER)
+                .unwrap();
+        assert!(result.trim().is_empty());
+    }
+
     #[test]
     /// Checks synthetic microphone listings reject unsafe IDs and retain separate default choices.
     fn listed_microphones_are_validated_deduplicated_and_never_replace_defaults() {
